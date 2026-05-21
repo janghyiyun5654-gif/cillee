@@ -1,0 +1,1353 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Collector's Flask — Life as an Experiment</title>
+<style>
+  /* ── Variables ─────────────────────────────────────────── */
+  :root {
+    --ink:       #1a1714;
+    --ink-mid:   #3d3830;
+    --ink-light: #7a7066;
+    --paper:     #f5f0e8;
+    --paper-2:   #ede7d9;
+    --moss:      #4a5240;
+    --cream:     #c8b99a;
+    --indigo:    #2a3550;
+    --rust:      #8c4a2f;
+    --serif:     'Georgia', 'Times New Roman', serif;
+    --sans:      'Gill Sans', 'Gill Sans MT', Calibri, sans-serif;
+    --mono:      'Courier New', Courier, monospace;
+  }
+
+  /* ── Reset ─────────────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--serif);
+    line-height: 1.7;
+    overflow-x: hidden;
+  }
+
+  /* ── Noise texture overlay ──────────────────────────────── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.6;
+  }
+
+  /* ── Typography ─────────────────────────────────────────── */
+  h1, h2, h3 { font-weight: normal; letter-spacing: -0.01em; }
+  p { color: var(--ink-mid); }
+
+  /* ── Nav ────────────────────────────────────────────────── */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.4rem 3rem;
+    background: rgba(245, 240, 232, 0.88);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(26,23,20,0.08);
+  }
+  .nav-logo {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .nav-links {
+    display: flex;
+    gap: 2.5rem;
+    list-style: none;
+  }
+  .nav-links a {
+    font-family: var(--sans);
+    font-size: 0.75rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-light);
+    text-decoration: none;
+    transition: color 0.25s;
+  }
+  .nav-links a:hover { color: var(--ink); }
+
+  /* ── Hero ───────────────────────────────────────────────── */
+  .hero {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-left {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 8rem 4rem 6rem 3rem;
+    position: relative;
+    z-index: 2;
+  }
+  .hero-eyebrow {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--ink-light);
+    margin-bottom: 1.8rem;
+    opacity: 0;
+    animation: fadeUp 0.9s 0.2s ease forwards;
+  }
+  .hero-title {
+    font-size: clamp(3.2rem, 5vw, 5.5rem);
+    line-height: 1.04;
+    color: var(--ink);
+    margin-bottom: 2rem;
+    opacity: 0;
+    animation: fadeUp 0.9s 0.4s ease forwards;
+  }
+  .hero-title em {
+    font-style: italic;
+    color: var(--moss);
+  }
+  .hero-sub {
+    font-family: var(--sans);
+    font-size: 0.95rem;
+    color: var(--ink-light);
+    max-width: 38ch;
+    line-height: 1.65;
+    margin-bottom: 3rem;
+    opacity: 0;
+    animation: fadeUp 0.9s 0.6s ease forwards;
+  }
+  .hero-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.9rem;
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink);
+    text-decoration: none;
+    border-bottom: 1px solid var(--ink);
+    padding-bottom: 0.3rem;
+    opacity: 0;
+    animation: fadeUp 0.9s 0.8s ease forwards;
+    transition: gap 0.3s;
+  }
+  .hero-cta:hover { gap: 1.4rem; }
+  .hero-cta::after { content: '→'; }
+
+  .hero-right {
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-canvas {
+    position: absolute;
+    inset: 0;
+    background: var(--ink);
+  }
+  /* Linen-weave SVG pattern */
+  .hero-canvas::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(255,255,255,0.025) 3px, rgba(255,255,255,0.025) 4px),
+      repeating-linear-gradient(90deg, transparent, transparent 5px, rgba(255,255,255,0.015) 5px, rgba(255,255,255,0.015) 6px);
+  }
+  .hero-canvas::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 80% 70% at 60% 50%, rgba(74,82,64,0.45) 0%, transparent 70%);
+  }
+  .hero-float {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2;
+  }
+  .flask-diagram {
+    width: 220px;
+    opacity: 0;
+    animation: fadeIn 1.4s 1s ease forwards;
+  }
+
+  /* hero scroll indicator */
+  .scroll-hint {
+    position: absolute;
+    bottom: 2.5rem;
+    left: 3rem;
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink-light);
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    opacity: 0;
+    animation: fadeIn 1s 1.4s ease forwards;
+  }
+  .scroll-hint::before {
+    content: '';
+    display: block;
+    width: 1px;
+    height: 2.5rem;
+    background: var(--ink-light);
+    animation: slideDown 1.6s 1.4s ease-in-out infinite;
+  }
+
+  /* ── Section shared ─────────────────────────────────────── */
+  section { padding: 7rem 3rem; }
+  .section-label {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--cream);
+    margin-bottom: 1rem;
+  }
+  .section-title {
+    font-size: clamp(2rem, 3.5vw, 3rem);
+    line-height: 1.12;
+    color: var(--ink);
+    margin-bottom: 1.5rem;
+  }
+
+  /* ── Philosophy ─────────────────────────────────────────── */
+  .philosophy {
+    background: var(--ink);
+    color: var(--paper);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    padding: 0;
+    min-height: 80vh;
+  }
+  .phil-left {
+    padding: 7rem 4rem 7rem 3rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    border-right: 1px solid rgba(255,255,255,0.06);
+  }
+  .phil-right {
+    padding: 7rem 3rem 7rem 4rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .philosophy .section-label { color: rgba(200,185,154,0.6); }
+  .philosophy .section-title { color: var(--paper); }
+  .philosophy p { color: rgba(245,240,232,0.65); font-size: 1rem; }
+
+  .blockquote {
+    font-size: clamp(1.5rem, 2.5vw, 2rem);
+    line-height: 1.3;
+    color: var(--paper);
+    font-style: italic;
+    border-left: 2px solid var(--cream);
+    padding-left: 1.8rem;
+    margin: 2.5rem 0;
+  }
+
+  .values-list {
+    list-style: none;
+    margin-top: 2.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.4rem;
+  }
+  .values-list li {
+    display: flex;
+    gap: 1.2rem;
+    align-items: flex-start;
+  }
+  .val-num {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--cream);
+    padding-top: 0.35rem;
+    min-width: 2ch;
+    letter-spacing: 0.1em;
+  }
+  .val-body strong {
+    display: block;
+    font-family: var(--sans);
+    font-size: 0.78rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--paper);
+    font-weight: normal;
+    margin-bottom: 0.3rem;
+  }
+  .val-body span {
+    font-size: 0.9rem;
+    color: rgba(245,240,232,0.55);
+    line-height: 1.55;
+  }
+
+  /* ── Material ───────────────────────────────────────────── */
+  .material {
+    background: var(--paper-2);
+    padding: 7rem 3rem;
+  }
+  .material-header {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4rem;
+    margin-bottom: 5rem;
+    align-items: end;
+  }
+  .material-header p { font-size: 1rem; margin-top: 1.2rem; max-width: 46ch; }
+
+  .material-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: rgba(26,23,20,0.1);
+    border: 1px solid rgba(26,23,20,0.1);
+  }
+  .mat-card {
+    background: var(--paper-2);
+    padding: 2.5rem 2rem;
+    transition: background 0.3s;
+  }
+  .mat-card:hover { background: var(--paper); }
+  .mat-icon {
+    width: 40px;
+    height: 40px;
+    margin-bottom: 1.5rem;
+  }
+  .mat-card h3 {
+    font-size: 1.1rem;
+    color: var(--ink);
+    margin-bottom: 0.6rem;
+  }
+  .mat-card p {
+    font-size: 0.88rem;
+    line-height: 1.6;
+    color: var(--ink-light);
+  }
+  .mat-tag {
+    display: inline-block;
+    margin-top: 1.2rem;
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--moss);
+    border: 1px solid var(--moss);
+    padding: 0.25rem 0.6rem;
+  }
+
+  /* ── Blend recipe ───────────────────────────────────────── */
+  .recipe {
+    background: var(--ink);
+    padding: 7rem 3rem;
+    color: var(--paper);
+  }
+  .recipe-inner {
+    max-width: 960px;
+    margin: 0 auto;
+  }
+  .recipe-title-row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 4rem;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+  .recipe-title-row .section-label { color: rgba(200,185,154,0.5); }
+  .recipe-title-row .section-title { color: var(--paper); margin-bottom: 0; }
+  .recipe-note {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: rgba(245,240,232,0.4);
+    letter-spacing: 0.1em;
+    max-width: 30ch;
+    text-align: right;
+    line-height: 1.6;
+  }
+
+  .blend-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+  .blend-row {
+    display: grid;
+    grid-template-columns: 220px 1fr 80px;
+    align-items: center;
+    gap: 2rem;
+    padding: 1.8rem 2rem;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .blend-row:last-child { border-bottom: none; }
+  .blend-label {
+    font-family: var(--sans);
+    font-size: 0.78rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: rgba(245,240,232,0.7);
+  }
+  .blend-label span {
+    display: block;
+    font-family: var(--serif);
+    font-size: 0.8rem;
+    text-transform: none;
+    letter-spacing: 0;
+    font-style: italic;
+    color: rgba(245,240,232,0.35);
+    margin-top: 0.2rem;
+  }
+  .blend-bar-track {
+    height: 3px;
+    background: rgba(255,255,255,0.07);
+    position: relative;
+  }
+  .blend-bar-fill {
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    transition: width 1.5s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .blend-bar-fill.c1 { background: var(--cream); width: 0; }
+  .blend-bar-fill.c2 { background: var(--moss); width: 0; }
+  .blend-bar-fill.c3 { background: rgba(245,240,232,0.4); width: 0; }
+  .blend-pct {
+    font-family: var(--mono);
+    font-size: 1.6rem;
+    color: rgba(245,240,232,0.2);
+    text-align: right;
+    letter-spacing: -0.04em;
+  }
+
+  /* ── Colours ────────────────────────────────────────────── */
+  .colours {
+    padding: 7rem 3rem;
+    background: var(--paper);
+  }
+  .colours-header {
+    max-width: 500px;
+    margin-bottom: 4rem;
+  }
+  .colours-header p { margin-top: 1rem; }
+  .colour-swatches {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 2rem;
+  }
+  .swatch {
+    cursor: default;
+  }
+  .swatch-block {
+    width: 100%;
+    aspect-ratio: 1;
+    margin-bottom: 1.2rem;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .swatch:hover .swatch-block { transform: scale(1.03); }
+  /* linen texture on swatches */
+  .swatch-block::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      repeating-linear-gradient(45deg, transparent, transparent 1px, rgba(0,0,0,0.03) 1px, rgba(0,0,0,0.03) 2px);
+  }
+  .sw-1 { background: #5c6648; }
+  .sw-2 { background: #c8b48a; }
+  .sw-3 { background: #2e3e5c; }
+  .sw-4 { background: #2d2318; }
+  .swatch h4 {
+    font-family: var(--sans);
+    font-size: 0.76rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink);
+    font-weight: normal;
+    margin-bottom: 0.25rem;
+  }
+  .swatch p {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--ink-light);
+    line-height: 1.5;
+  }
+
+  /* ── Products ───────────────────────────────────────────── */
+  .products {
+    background: var(--paper-2);
+    padding: 7rem 3rem;
+  }
+  .products-header {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4rem;
+    align-items: end;
+    margin-bottom: 5rem;
+  }
+  .products-header p { margin-top: 1rem; }
+
+  .product-lines {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: rgba(26,23,20,0.1);
+    border: 1px solid rgba(26,23,20,0.1);
+  }
+  .product-line {
+    background: var(--paper-2);
+    padding: 2.5rem 2rem 3rem;
+    transition: background 0.3s;
+    position: relative;
+  }
+  .product-line:hover { background: var(--paper); }
+  .line-num {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    color: var(--cream);
+    margin-bottom: 2rem;
+    display: block;
+  }
+  .product-line h3 {
+    font-size: 1.3rem;
+    color: var(--ink);
+    margin-bottom: 0.4rem;
+  }
+  .line-subtitle {
+    font-family: var(--sans);
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-light);
+    margin-bottom: 1.4rem;
+  }
+  .product-line p {
+    font-size: 0.88rem;
+    line-height: 1.65;
+    color: var(--ink-light);
+    margin-bottom: 1.5rem;
+  }
+  .line-items {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+  .line-items li {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--ink-light);
+    display: flex;
+    justify-content: space-between;
+    padding: 0.4rem 0;
+    border-bottom: 1px solid rgba(26,23,20,0.06);
+  }
+  .line-items li:last-child { border-bottom: none; }
+  .line-items .price {
+    color: var(--moss);
+    letter-spacing: 0.05em;
+  }
+  .line-badge {
+    position: absolute;
+    top: 2.5rem;
+    right: 2rem;
+    font-family: var(--mono);
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    background: var(--ink);
+    color: var(--paper);
+    padding: 0.3rem 0.6rem;
+  }
+
+  /* ── Model ──────────────────────────────────────────────── */
+  .model {
+    background: var(--moss);
+    color: var(--paper);
+    padding: 7rem 3rem;
+  }
+  .model-inner {
+    max-width: 1000px;
+    margin: 0 auto;
+  }
+  .model .section-label { color: rgba(200,185,154,0.5); }
+  .model .section-title { color: var(--paper); margin-bottom: 3rem; }
+  .model-pillars {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0;
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+  .pillar {
+    padding: 3rem 2.5rem;
+    border-right: 1px solid rgba(255,255,255,0.1);
+  }
+  .pillar:last-child { border-right: none; }
+  .pillar-icon {
+    font-size: 1.8rem;
+    margin-bottom: 1.5rem;
+    display: block;
+    line-height: 1;
+  }
+  .pillar h3 {
+    font-family: var(--sans);
+    font-size: 0.8rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: rgba(245,240,232,0.9);
+    font-weight: normal;
+    margin-bottom: 1rem;
+  }
+  .pillar p {
+    font-size: 0.88rem;
+    color: rgba(245,240,232,0.55);
+    line-height: 1.65;
+  }
+  .pillar-detail {
+    margin-top: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .pillar-detail span {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    color: rgba(200,185,154,0.6);
+    letter-spacing: 0.08em;
+  }
+
+  /* ── Roadmap ────────────────────────────────────────────── */
+  .roadmap {
+    padding: 7rem 3rem;
+    background: var(--paper);
+  }
+  .roadmap-inner { max-width: 900px; }
+  .roadmap-header { margin-bottom: 4rem; }
+  .roadmap-header p { margin-top: 1rem; max-width: 50ch; }
+  .timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    position: relative;
+  }
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 88px;
+    top: 0; bottom: 0;
+    width: 1px;
+    background: rgba(26,23,20,0.12);
+  }
+  .tl-item {
+    display: grid;
+    grid-template-columns: 90px 1fr;
+    gap: 0;
+    padding: 2.5rem 0;
+    border-bottom: 1px solid rgba(26,23,20,0.06);
+    opacity: 0;
+    transform: translateX(-16px);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+  }
+  .tl-item.visible { opacity: 1; transform: none; }
+  .tl-year {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    color: var(--ink-light);
+    padding-top: 0.2rem;
+    padding-right: 2rem;
+  }
+  .tl-content { padding-left: 2.5rem; }
+  .tl-stage {
+    font-family: var(--sans);
+    font-size: 0.72rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--moss);
+    margin-bottom: 0.4rem;
+  }
+  .tl-content h3 {
+    font-size: 1.1rem;
+    color: var(--ink);
+    margin-bottom: 0.7rem;
+  }
+  .tl-content p {
+    font-size: 0.88rem;
+    color: var(--ink-light);
+    line-height: 1.65;
+  }
+  .tl-kpis {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1rem;
+  }
+  .kpi-pill {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.08em;
+    color: var(--ink-light);
+    border: 1px solid rgba(26,23,20,0.15);
+    padding: 0.25rem 0.7rem;
+  }
+
+  /* ── Partnerships ───────────────────────────────────────── */
+  .partners {
+    background: var(--paper-2);
+    padding: 7rem 3rem;
+  }
+  .partners-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1px;
+    background: rgba(26,23,20,0.1);
+    border: 1px solid rgba(26,23,20,0.1);
+    margin-top: 4rem;
+  }
+  .partner-card {
+    background: var(--paper-2);
+    padding: 3rem 2.5rem;
+    transition: background 0.3s;
+  }
+  .partner-card:hover { background: var(--paper); }
+  .partner-role {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--cream);
+    margin-bottom: 0.8rem;
+  }
+  .partner-card h3 {
+    font-size: 1.1rem;
+    color: var(--ink);
+    margin-bottom: 0.8rem;
+  }
+  .partner-card p {
+    font-size: 0.88rem;
+    color: var(--ink-light);
+    line-height: 1.65;
+  }
+
+  /* ── Closing ────────────────────────────────────────────── */
+  .closing {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 10rem 3rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .closing::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 50% at 50% 50%, rgba(74,82,64,0.3) 0%, transparent 70%);
+  }
+  .closing-inner {
+    position: relative;
+    z-index: 1;
+    max-width: 660px;
+    margin: 0 auto;
+  }
+  .closing-label {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: rgba(200,185,154,0.45);
+    margin-bottom: 2rem;
+  }
+  .closing-quote {
+    font-size: clamp(1.6rem, 3vw, 2.4rem);
+    line-height: 1.2;
+    color: var(--paper);
+    font-style: italic;
+    margin-bottom: 1.5rem;
+  }
+  .closing-attr {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.15em;
+    color: rgba(245,240,232,0.35);
+    text-transform: uppercase;
+  }
+  .closing-divider {
+    width: 1px;
+    height: 4rem;
+    background: rgba(255,255,255,0.12);
+    margin: 3rem auto;
+  }
+  .closing-contact {
+    font-family: var(--sans);
+    font-size: 0.82rem;
+    color: rgba(245,240,232,0.45);
+    letter-spacing: 0.06em;
+    line-height: 2;
+  }
+  .closing-contact a {
+    color: var(--cream);
+    text-decoration: none;
+    border-bottom: 1px solid rgba(200,185,154,0.3);
+    transition: border-color 0.3s;
+  }
+  .closing-contact a:hover { border-color: var(--cream); }
+
+  /* ── Footer ─────────────────────────────────────────────── */
+  footer {
+    background: var(--ink);
+    border-top: 1px solid rgba(255,255,255,0.05);
+    padding: 2rem 3rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  footer span {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: rgba(245,240,232,0.2);
+  }
+
+  /* ── Animations ─────────────────────────────────────────── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+  @keyframes slideDown {
+    0%, 100% { transform: scaleY(0); transform-origin: top; }
+    50%       { transform: scaleY(1); transform-origin: top; }
+  }
+
+  /* ── Responsive ─────────────────────────────────────────── */
+  @media (max-width: 900px) {
+    nav { padding: 1.2rem 1.5rem; }
+    .nav-links { gap: 1.5rem; }
+    .hero { grid-template-columns: 1fr; min-height: auto; }
+    .hero-left { padding: 7rem 1.5rem 4rem; }
+    .hero-right { height: 55vw; }
+    .scroll-hint { left: 1.5rem; }
+    section { padding: 5rem 1.5rem; }
+    .philosophy { grid-template-columns: 1fr; }
+    .phil-left { border-right: none; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    .material-header, .products-header { grid-template-columns: 1fr; gap: 1.5rem; }
+    .material-grid, .product-lines { grid-template-columns: 1fr; }
+    .model-pillars { grid-template-columns: 1fr; }
+    .pillar { border-right: none; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    .colour-swatches { grid-template-columns: repeat(2, 1fr); }
+    .blend-row { grid-template-columns: 1fr 80px; }
+    .blend-row .blend-bar-track { grid-column: 1 / -1; order: 3; }
+    .partners-grid { grid-template-columns: 1fr; }
+    .closing { padding: 6rem 1.5rem; }
+    footer { flex-direction: column; gap: 0.5rem; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── Navigation ─────────────────────────────────────────── -->
+<nav>
+  <a href="#" class="nav-logo">The Collector's Flask</a>
+  <ul class="nav-links">
+    <li><a href="#philosophy">철학</a></li>
+    <li><a href="#material">소재</a></li>
+    <li><a href="#products">제품</a></li>
+    <li><a href="#roadmap">로드맵</a></li>
+    <li><a href="#contact">문의</a></li>
+  </ul>
+</nav>
+
+<!-- ── Hero ───────────────────────────────────────────────── -->
+<section class="hero" id="top">
+  <div class="hero-left">
+    <p class="hero-eyebrow">평창 방림삼베 × 문경전통한지 — Est. 2026</p>
+    <h1 class="hero-title">삶은<br>정답이 아닌<br><em>실험이다</em></h1>
+    <p class="hero-sub">전통 직물의 물성적 한계를 기술로 돌파하고,<br>불완전함을 가장 아름다운 시그니처로 만드는<br>한국형 라이프스타일 브랜드.</p>
+    <a href="#philosophy" class="hero-cta">브랜드 스토리 보기</a>
+  </div>
+  <div class="hero-right">
+    <div class="hero-canvas"></div>
+    <div class="hero-float">
+      <!-- Flask / weave diagram SVG -->
+      <svg class="flask-diagram" viewBox="0 0 220 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- weave grid lines -->
+        <g stroke="rgba(200,185,154,0.12)" stroke-width="0.5">
+          <line x1="0" y1="40" x2="220" y2="40"/>
+          <line x1="0" y1="80" x2="220" y2="80"/>
+          <line x1="0" y1="120" x2="220" y2="120"/>
+          <line x1="0" y1="160" x2="220" y2="160"/>
+          <line x1="0" y1="200" x2="220" y2="200"/>
+          <line x1="0" y1="240" x2="220" y2="240"/>
+          <line x1="40" y1="0" x2="40" y2="280"/>
+          <line x1="80" y1="0" x2="80" y2="280"/>
+          <line x1="120" y1="0" x2="120" y2="280"/>
+          <line x1="160" y1="0" x2="160" y2="280"/>
+          <line x1="200" y1="0" x2="200" y2="280"/>
+        </g>
+        <!-- Flask shape outline -->
+        <path d="M85 20 L85 90 L42 200 Q28 240 50 258 Q60 268 110 268 Q160 268 170 258 Q192 240 178 200 L135 90 L135 20 Z"
+              stroke="rgba(200,185,154,0.5)" stroke-width="1" fill="rgba(74,82,64,0.08)"/>
+        <!-- Flask neck -->
+        <rect x="82" y="14" width="56" height="12" rx="2" stroke="rgba(200,185,154,0.4)" stroke-width="1" fill="rgba(74,82,64,0.1)"/>
+        <!-- content liquid level -->
+        <path d="M55 195 Q58 185 110 183 Q162 185 165 195 L178 200 Q192 240 170 258 Q160 268 110 268 Q60 268 50 258 Q28 240 42 200 Z"
+              fill="rgba(74,82,64,0.25)" stroke="none"/>
+        <!-- liquid surface line -->
+        <path d="M55 195 Q80 188 110 187 Q140 188 165 195" stroke="rgba(200,185,154,0.6)" stroke-width="0.8" fill="none"/>
+        <!-- slub marks — imperfection dots -->
+        <circle cx="72" cy="148" r="1.5" fill="rgba(200,185,154,0.4)"/>
+        <circle cx="98" cy="162" r="1" fill="rgba(200,185,154,0.3)"/>
+        <circle cx="125" cy="135" r="2" fill="rgba(200,185,154,0.35)"/>
+        <circle cx="148" cy="170" r="1.2" fill="rgba(200,185,154,0.3)"/>
+        <circle cx="88" cy="110" r="1.4" fill="rgba(200,185,154,0.25)"/>
+        <!-- label text -->
+        <text x="110" y="230" text-anchor="middle" font-family="'Courier New', monospace" font-size="7" fill="rgba(200,185,154,0.6)" letter-spacing="2">BATCH NO. 001</text>
+        <text x="110" y="244" text-anchor="middle" font-family="'Courier New', monospace" font-size="6" fill="rgba(200,185,154,0.35)" letter-spacing="1.5">방림 · 문경 · 2026</text>
+      </svg>
+    </div>
+  </div>
+  <div class="scroll-hint">Scroll</div>
+</section>
+
+<!-- ── Philosophy ─────────────────────────────────────────── -->
+<section class="philosophy" id="philosophy">
+  <div class="phil-left">
+    <p class="section-label">01 — Brand Philosophy</p>
+    <h2 class="section-title">불완전함은<br>결점이 아니라<br>서명이다</h2>
+    <blockquote class="blockquote">"Merrily, Merrily.<br>Life is but a dream."</blockquote>
+    <p>완벽을 강요받는 시대, 우리는 반대 방향을 선택합니다. 삼베의 슬럽, 한지의 불균일한 결, 천연 염색의 번짐 — 이 모든 '제어된 불완전함'이 The Collector's Flask의 시그니처입니다.</p>
+  </div>
+  <div class="phil-right">
+    <ul class="values-list">
+      <li>
+        <span class="val-num">01</span>
+        <div class="val-body">
+          <strong>Lightness — 가볍게</strong>
+          <span>매 순간을 무겁지 않게. 완벽하지 않아도 충분히 아름다운 시도.</span>
+        </div>
+      </li>
+      <li>
+        <span class="val-num">02</span>
+        <div class="val-body">
+          <strong>Acceptance — 흐르듯</strong>
+          <span>인위적 가공 없이 시간과 환경에 따른 변화를 자연스럽게 수용.</span>
+        </div>
+      </li>
+      <li>
+        <span class="val-num">03</span>
+        <div class="val-body">
+          <strong>Experiment — 실험으로</strong>
+          <span>삶의 모든 순간을 정답이 없는 가설로 바라보는 세계관.</span>
+        </div>
+      </li>
+      <li>
+        <span class="val-num">04</span>
+        <div class="val-body">
+          <strong>Controlled Imperfection — 제어된 불완전함</strong>
+          <span>전통 소재의 불균일한 물성을 기술로 정의하고, 그것을 브랜드의 언어로 전환.</span>
+        </div>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<!-- ── Material ───────────────────────────────────────────── -->
+<section class="material" id="material">
+  <div class="material-header">
+    <div>
+      <p class="section-label">02 — Core Materials</p>
+      <h2 class="section-title">소재가<br>메시지다</h2>
+    </div>
+    <p>평창 방림삼베와 문경전통한지. 두 전통 원료가 가진 고유한 물성은 브랜드 철학의 물리적 근거입니다. 우리는 그 한계를 기술로 극복하되, 영혼은 지킵니다.</p>
+  </div>
+  <div class="material-grid">
+    <div class="mat-card">
+      <svg class="mat-icon" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="4" y="8" width="32" height="24" rx="1" stroke="#4a5240" stroke-width="1"/>
+        <line x1="4" y1="14" x2="36" y2="14" stroke="#4a5240" stroke-width="0.5"/>
+        <line x1="4" y1="20" x2="36" y2="20" stroke="#4a5240" stroke-width="0.5"/>
+        <line x1="4" y1="26" x2="36" y2="26" stroke="#4a5240" stroke-width="0.5"/>
+        <line x1="12" y1="8" x2="12" y2="32" stroke="#4a5240" stroke-width="0.5"/>
+        <line x1="20" y1="8" x2="20" y2="32" stroke="#4a5240" stroke-width="0.5"/>
+        <line x1="28" y1="8" x2="28" y2="32" stroke="#4a5240" stroke-width="0.5"/>
+        <circle cx="12" cy="20" r="1.5" fill="#4a5240" opacity="0.5"/>
+        <circle cx="28" cy="14" r="1" fill="#4a5240" opacity="0.4"/>
+      </svg>
+      <h3>평창 방림삼베</h3>
+      <p>강원도 평창군 방림면에서 재배·생산되는 대마(Hemp) 계열 전통 직물. 통기성과 내구성이 뛰어나며 사용할수록 고유한 빈티지감이 발현됩니다.</p>
+      <span class="mat-tag">Korea Hemp · Pyeongchang</span>
+    </div>
+    <div class="mat-card">
+      <svg class="mat-icon" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M6 10 Q20 6 34 10 L34 30 Q20 34 6 30 Z" stroke="#4a5240" stroke-width="1" fill="none"/>
+        <path d="M6 16 Q20 12 34 16" stroke="#4a5240" stroke-width="0.5"/>
+        <path d="M6 22 Q20 18 34 22" stroke="#4a5240" stroke-width="0.5"/>
+        <path d="M6 28 Q20 24 34 28" stroke="#4a5240" stroke-width="0.5"/>
+      </svg>
+      <h3>문경전통한지사</h3>
+      <p>경북 문경의 전통 기법으로 제조된 한지 섬유. 자연스러운 슬럽(Slub) 질감과 천연 항균성이 브랜드 시그니처 텍스처의 핵심입니다.</p>
+      <span class="mat-tag">Hanji Yarn · Mungyeong</span>
+    </div>
+    <div class="mat-card">
+      <svg class="mat-icon" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="20" cy="20" r="13" stroke="#4a5240" stroke-width="1"/>
+        <circle cx="20" cy="20" r="7" stroke="#4a5240" stroke-width="0.5"/>
+        <line x1="20" y1="7" x2="20" y2="13" stroke="#4a5240" stroke-width="0.8"/>
+        <line x1="20" y1="27" x2="20" y2="33" stroke="#4a5240" stroke-width="0.8"/>
+        <line x1="7" y1="20" x2="13" y2="20" stroke="#4a5240" stroke-width="0.8"/>
+        <line x1="27" y1="20" x2="33" y2="20" stroke="#4a5240" stroke-width="0.8"/>
+      </svg>
+      <h3>유기농 코튼 베이스</h3>
+      <p>방적 효율과 형태 안정성을 확보하는 구조 소재. 전통 섬유의 특성을 최대한 살리면서 가정용 세탁기 수축률을 3% 이내로 제어합니다.</p>
+      <span class="mat-tag">Organic Cotton · Base Layer</span>
+    </div>
+  </div>
+</section>
+
+<!-- ── Blend Recipe ────────────────────────────────────────── -->
+<section class="recipe" id="recipe">
+  <div class="recipe-inner">
+    <div class="recipe-title-row">
+      <div>
+        <p class="section-label">03 — R&amp;D Formula</p>
+        <h2 class="section-title">황금 혼용률</h2>
+      </div>
+      <p class="recipe-note">전통 원료의 미감을 보존하되<br>산업 표준에 부합하는<br>방적 레시피를 자체 개발합니다</p>
+    </div>
+    <div class="blend-bars" id="blendBars">
+      <div class="blend-row">
+        <div class="blend-label">문경전통한지사<span>Mungyeong Hanji Yarn</span></div>
+        <div class="blend-bar-track"><div class="blend-bar-fill c1" data-width="20"></div></div>
+        <div class="blend-pct">20%</div>
+      </div>
+      <div class="blend-row">
+        <div class="blend-label">평창 방림삼베<span>Pyeongchang Hemp</span></div>
+        <div class="blend-bar-track"><div class="blend-bar-fill c2" data-width="30"></div></div>
+        <div class="blend-pct">30%</div>
+      </div>
+      <div class="blend-row">
+        <div class="blend-label">유기농 코튼<span>Organic Cotton Base</span></div>
+        <div class="blend-bar-track"><div class="blend-bar-fill c3" data-width="50"></div></div>
+        <div class="blend-pct">50%</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Signature Colours ──────────────────────────────────── -->
+<section class="colours" id="colours">
+  <div class="colours-header">
+    <p class="section-label">04 — Signature Colour IP</p>
+    <h2 class="section-title">지역이 만든<br>컬러 팔레트</h2>
+    <p>화학 염료 없이, 지역에서 채집한 천연 원료로만 만드는 네 가지 시그니처 컬러. 레시피는 브랜드 영업 비밀로 보호됩니다.</p>
+  </div>
+  <div class="colour-swatches">
+    <div class="swatch">
+      <div class="swatch-block sw-1"></div>
+      <h4>방림 모스</h4>
+      <p>쑥 + 철매염<br>평창 방림 야생쑥</p>
+    </div>
+    <div class="swatch">
+      <div class="swatch-block sw-2"></div>
+      <h4>한지 크림</h4>
+      <p>황련 + 명반매염<br>문경 전통 황련</p>
+    </div>
+    <div class="swatch">
+      <div class="swatch-block sw-3"></div>
+      <h4>마포 인디고</h4>
+      <p>쪽 발효액<br>국내 쪽 농가 연계</p>
+    </div>
+    <div class="swatch">
+      <div class="swatch-block sw-4"></div>
+      <h4>오배자 블랙</h4>
+      <p>오배자 + 철매염<br>강원도 오배자</p>
+    </div>
+  </div>
+</section>
+
+<!-- ── Products ───────────────────────────────────────────── -->
+<section class="products" id="products">
+  <div class="products-header">
+    <div>
+      <p class="section-label">05 — Product Lines</p>
+      <h2 class="section-title">18,000원부터<br>4,000,000원까지</h2>
+    </div>
+    <p>일상의 소품에서 삶의 마지막 의례까지. 세 개의 라인이 브랜드 철학의 스펙트럼 전체를 커버합니다.</p>
+  </div>
+  <div class="product-lines">
+    <div class="product-line">
+      <span class="line-num">LINE 01</span>
+      <h3>Entry Line</h3>
+      <p class="line-subtitle">일상 소품</p>
+      <p>브랜드 철학을 가장 가벼운 형태로 경험하는 진입점. 삼베의 촉감과 천연 염색의 미감을 일상에서 만납니다.</p>
+      <ul class="line-items">
+        <li><span>삼베 코스터 (2개입)</span><span class="price">18,000</span></li>
+        <li><span>삼베 테이블 매트</span><span class="price">45,000</span></li>
+        <li><span>심(Seam) 파우치</span><span class="price">35,000</span></li>
+        <li><span>한지·삼베 노트</span><span class="price">28,000</span></li>
+      </ul>
+    </div>
+    <div class="product-line">
+      <span class="line-num">LINE 02</span>
+      <h3>Lifestyle Line</h3>
+      <p class="line-subtitle">라이프웨어</p>
+      <p>한복의 여유로운 실루엣을 현대적 라운지웨어로 재해석. 개발 소재의 드레이프성이 극대화된 컬렉션.</p>
+      <ul class="line-items">
+        <li><span>삼베 라운지 셔츠</span><span class="price">180,000</span></li>
+        <li><span>삼베 와이드 팬츠</span><span class="price">155,000</span></li>
+        <li><span>삼베·옥사 블렌드 재킷</span><span class="price">340,000</span></li>
+      </ul>
+    </div>
+    <div class="product-line">
+      <span class="line-num">LINE 03</span>
+      <div class="line-badge">연 10벌 한정</div>
+      <h3>Bespoke Line</h3>
+      <p class="line-subtitle">하이엔드 · 수의</p>
+      <p>삶의 마지막까지 실험으로 수용하는 브랜드 철학의 정점. 착용자의 생애 스토리 기반 디자인 의례 포함.</p>
+      <ul class="line-items">
+        <li><span>Bespoke Shroud (맞춤 수의)</span><span class="price">4,000,000</span></li>
+        <li><span>스토리 인터뷰 세션</span><span class="price">포함</span></li>
+        <li><span>소재 아카이브 제공</span><span class="price">포함</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ── Business Model ─────────────────────────────────────── -->
+<section class="model" id="model">
+  <div class="model-inner">
+    <p class="section-label">06 — Business Model</p>
+    <h2 class="section-title">경험 · 전시 · 판매의<br>순환 구조</h2>
+    <div class="model-pillars">
+      <div class="pillar">
+        <span class="pillar-icon">
+          <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="16" cy="16" r="12" stroke="rgba(200,185,154,0.5)" stroke-width="1"/>
+            <path d="M10 16 Q16 10 22 16 Q16 22 10 16Z" stroke="rgba(200,185,154,0.7)" stroke-width="0.8" fill="rgba(200,185,154,0.1)"/>
+          </svg>
+        </span>
+        <h3>Experience — 체험</h3>
+        <p>삼베 소품 만들기, 천연 염색 체험. 소비자를 생산 과정의 공동 실험자로 초대합니다.</p>
+        <div class="pillar-detail">
+          <span>→ 1인 45,000 ~ 65,000원</span>
+          <span>→ 연 100회 운영 (2028 목표)</span>
+          <span>→ 소재 피드백 데이터 수집</span>
+        </div>
+      </div>
+      <div class="pillar">
+        <span class="pillar-icon">
+          <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="4" y="8" width="24" height="18" rx="1" stroke="rgba(200,185,154,0.5)" stroke-width="1"/>
+            <line x1="4" y1="14" x2="28" y2="14" stroke="rgba(200,185,154,0.4)" stroke-width="0.7"/>
+            <rect x="9" y="17" width="6" height="5" stroke="rgba(200,185,154,0.5)" stroke-width="0.6"/>
+            <rect x="18" y="17" width="6" height="5" stroke="rgba(200,185,154,0.5)" stroke-width="0.6"/>
+            <line x1="14" y1="4" x2="12" y2="8" stroke="rgba(200,185,154,0.4)" stroke-width="0.8"/>
+            <line x1="18" y1="4" x2="20" y2="8" stroke="rgba(200,185,154,0.4)" stroke-width="0.8"/>
+          </svg>
+        </span>
+        <h3>Exhibition — 전시</h3>
+        <p>방림 삼베의 역사, R&amp;D 과정, 소재의 시간적 변화 기록. 북촌 팝업을 쇼케이스 거점으로.</p>
+        <div class="pillar-detail">
+          <span>→ 한지가헌(북촌) 협력</span>
+          <span>→ B2B 바이어 데이 운영</span>
+          <span>→ 소재 아카이브 300건 목표</span>
+        </div>
+      </div>
+      <div class="pillar">
+        <span class="pillar-icon">
+          <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M8 24 L8 12 L16 8 L24 12 L24 24" stroke="rgba(200,185,154,0.5)" stroke-width="1" fill="none"/>
+            <rect x="13" y="17" width="6" height="7" stroke="rgba(200,185,154,0.5)" stroke-width="0.7"/>
+            <line x1="4" y1="24" x2="28" y2="24" stroke="rgba(200,185,154,0.5)" stroke-width="0.8"/>
+          </svg>
+        </span>
+        <h3>Sales — 판매</h3>
+        <p>B2C 직판에서 B2B 원단 공급까지. 프리미엄 소재 전문 공급사로의 확장.</p>
+        <div class="pillar-detail">
+          <span>→ B2B 원단: m당 45,000~90,000원</span>
+          <span>→ 2028 거래처 10곳 이상 목표</span>
+          <span>→ 수출 바이어 1건 이상</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Roadmap ─────────────────────────────────────────────── -->
+<section class="roadmap" id="roadmap">
+  <div class="roadmap-inner">
+    <div class="roadmap-header">
+      <p class="section-label">07 — Growth Roadmap</p>
+      <h2 class="section-title">3년의 실험</h2>
+      <p>기술 검증에서 소재 전문 공급사까지. 단계마다 데이터가 쌓이고, 소재가 진화합니다.</p>
+    </div>
+    <div class="timeline" id="timeline">
+      <div class="tl-item">
+        <div class="tl-year">2026</div>
+        <div class="tl-content">
+          <p class="tl-stage">Phase 1 — 기술 검증</p>
+          <h3>소재 R&amp;D 완료 및 시장 검증</h3>
+          <p>(주)효성 MOU 체결, 혼방 레시피 3종 확정, KS 기준 물성 시험 완료. 북촌 팝업스토어 7일 운영으로 시장 반응을 확인합니다.</p>
+          <div class="tl-kpis">
+            <span class="kpi-pill">방문객 300명</span>
+            <span class="kpi-pill">체험 30회</span>
+            <span class="kpi-pill">매출 3,000만 원</span>
+            <span class="kpi-pill">레시피 3종 확정</span>
+          </div>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-year">2027</div>
+        <div class="tl-content">
+          <p class="tl-stage">Phase 2 — 구조 정비</p>
+          <h3>B2B 시스템 구축 및 특허 출원</h3>
+          <p>피드백 데이터 기반 레시피 개선 및 물성 특허 출원. 한복 디자이너 브랜드 등 B2B 원단 공급 거래처 5곳을 확보합니다.</p>
+          <div class="tl-kpis">
+            <span class="kpi-pill">방문객 800명</span>
+            <span class="kpi-pill">B2B 거래처 5곳</span>
+            <span class="kpi-pill">매출 8,000만 원</span>
+            <span class="kpi-pill">특허 출원 1건</span>
+          </div>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-year">2028</div>
+        <div class="tl-content">
+          <p class="tl-stage">Phase 3 — 모델 안착</p>
+          <h3>글로벌 소재 공급사 포지셔닝</h3>
+          <p>소재 IP 라이선싱 또는 기술 이전 1건 달성. 연간 방문객 3,000명, B2B 거래처 10곳 이상으로 K-라이프스타일 소재 브랜드로 자리매김합니다.</p>
+          <div class="tl-kpis">
+            <span class="kpi-pill">연 3,000명</span>
+            <span class="kpi-pill">B2B 10곳 이상</span>
+            <span class="kpi-pill">매출 2억 원</span>
+            <span class="kpi-pill">수출 1건</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Partners ────────────────────────────────────────────── -->
+<section class="partners" id="partners">
+  <p class="section-label">08 — Partnership Network</p>
+  <h2 class="section-title">3축 협력 구조</h2>
+  <div class="partners-grid">
+    <div class="partner-card">
+      <p class="partner-role">기술 협력</p>
+      <h3>(주)효성</h3>
+      <p>에어로실버·크레오라 등 고기능성 폴리머 기술 자문. 항균·소취 기능 이식 및 KS 기준 물성 시험 인프라 제공. 소규모 시설의 스마트 공정 로드맵 수립.</p>
+    </div>
+    <div class="partner-card">
+      <p class="partner-role">원료 공급 — 소재 IP</p>
+      <h3>평창 방림삼베 생산자<br>문경전통한지 장인</h3>
+      <p>핵심 전통 원료의 전속 공급 및 재배·제조 전 과정 아카이빙. 시그니처 슬럽 품질 기준 공동 수립. 천연 염색 레시피 협력 개발.</p>
+    </div>
+    <div class="partner-card">
+      <p class="partner-role">전략 거점</p>
+      <h3>한지가헌 (북촌)</h3>
+      <p>서울 북촌 소재 전통 한지 전시관. 팝업스토어 소재 전시존 및 B2B 바이어 프레젠테이션 거점으로 활용. 문화 기관의 신뢰도로 프리미엄 포지셔닝 강화.</p>
+    </div>
+    <div class="partner-card">
+      <p class="partner-role">B2B 타겟</p>
+      <h3>확장 파트너 (2027~)</h3>
+      <p>북촌·인사동 프리미엄 한복 디자이너 브랜드, ESG 에코 라이프스타일 기업, 호텔·리조트 어메니티 텍스타일 분야로 소재 공급 네트워크를 확장합니다.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ── Closing ─────────────────────────────────────────────── -->
+<section class="closing" id="contact">
+  <div class="closing-inner">
+    <p class="closing-label">The Collector's Flask — Est. 2026</p>
+    <p class="closing-quote">"Life as an Experiment.<br>The material is the message."</p>
+    <p class="closing-attr">삶을 정답이 아닌 실험으로</p>
+    <div class="closing-divider"></div>
+    <p class="closing-contact">
+      사업 문의 &amp; B2B 파트너십<br>
+      <a href="mailto:hello@collectorflask.kr">hello@collectorflask.kr</a><br>
+      서울 종로구 북촌로 · 강원도 평창군 방림면
+    </p>
+  </div>
+</section>
+
+<footer>
+  <span>© 2026 The Collector's Flask. All rights reserved.</span>
+  <span>평창 방림삼베 × 문경전통한지 — Korea</span>
+</footer>
+
+<script>
+  // ── Blend bar animation on scroll ────────────────────────
+  const blendObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        document.querySelectorAll('.blend-bar-fill').forEach(bar => {
+          const target = bar.dataset.width;
+          bar.style.width = target + '%';
+        });
+        blendObserver.disconnect();
+      }
+    });
+  }, { threshold: 0.3 });
+  const blendSection = document.getElementById('blendBars');
+  if (blendSection) blendObserver.observe(blendSection);
+
+  // ── Timeline items reveal ─────────────────────────────────
+  const tlObserver = new IntersectionObserver((entries) => {
+    entries.forEach((entry, i) => {
+      if (entry.isIntersecting) {
+        setTimeout(() => {
+          entry.target.classList.add('visible');
+        }, i * 120);
+      }
+    });
+  }, { threshold: 0.15 });
+  document.querySelectorAll('.tl-item').forEach(el => tlObserver.observe(el));
+
+  // ── Nav active state on scroll ────────────────────────────
+  const sections = document.querySelectorAll('section[id]');
+  const navLinks = document.querySelectorAll('.nav-links a');
+  const navObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        navLinks.forEach(a => {
+          a.style.color = a.getAttribute('href') === '#' + entry.target.id
+            ? 'var(--ink)' : '';
+        });
+      }
+    });
+  }, { rootMargin: '-40% 0px -40% 0px' });
+  sections.forEach(s => navObserver.observe(s));
+</script>
+</body>
+</html>
